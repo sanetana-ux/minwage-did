@@ -153,3 +153,21 @@ nrow(pop)
 nrow(unemp)
 sum(is.na(pop$pop15))
 sum(is.na(unemp$unemp_rate))
+
+setdiff(unique(unemp$pref), unique(pop$pref))
+
+unemp <- unemp |>
+  filter(pref != "全国")
+
+nrow(unemp)
+
+
+lfs <- emp |>
+  left_join(pop, by = c("year","pref")) |>
+  left_join(unemp, by = c("year","pref")) |>
+  mutate(emp_rate = employed / pop15*100)
+
+nrow(lfs)
+summary(lfs$emp_rate)
+
+saveRDS(lfs, "data/lfs_pref.rds")
