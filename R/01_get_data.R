@@ -171,3 +171,40 @@ nrow(lfs)
 summary(lfs$emp_rate)
 
 saveRDS(lfs, "data/lfs_pref.rds")
+
+#地域別最低賃金（厚生労働省）ーーーーーーー
+url_mw <- "https://www.mhlw.go.jp/content/11200000/001756130.xlsx"
+path_mw <- "data/raw/minwage.xlsx"
+
+download.file(url = url_mw, destfile = path_mw, mode = "wb")
+
+excel_sheets(path_mw)
+
+read_excel(path_mw, sheet = "H14~R8", n_max = 15,
+           col_names = FALSE, .name_repair = "unique_quiet") |>
+  View()
+
+read_excel(path_mw, sheet = 1, n_max = 15,
+           col_names = FALSE, .name_repair = "unique_quiet") |>
+  View()
+
+mw_raw <- read_excel(path_mw, sheet = 1,
+                     col_names = FALSE, .name_repair = "unique_quiet")
+mw_raw[1, c(2, 50)]
+
+tail(mw_raw[, 1:3], 8)
+
+names(mw_raw) <- c(
+  "pref",
+  paste0(rep(c("amount", "date"), times = 25), "_", rep(2002:2026, each = 2))
+)
+
+mw_wide <- mw_raw |>
+  filter(
+    str_detect(amount_2002,"^\\d+$"),
+    !str_detect(pref,"全国")
+  )
+
+nrow(mw_wide)
+head(mw_wide[, 1:5],3)
+
