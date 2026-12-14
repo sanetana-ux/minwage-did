@@ -208,3 +208,58 @@ mw_wide <- mw_raw |>
 nrow(mw_wide)
 head(mw_wide[, 1:5],3)
 
+mw <- mw_wide |>
+  pivot_longer(
+    cols = -pref,
+    names_to = c(".value","fy"),
+    names_sep = "_"
+  ) |>
+  mutate(
+    fy = as.integer(fy),
+    amount = parse_number(amount),
+    date = as.Date("1899-12-30") + as.numeric(date),
+    pref = str_remove_all(pref, "\\s")
+  )
+
+nrow(mw)
+sum(is.na(mw$amount))
+sum(is.na(mw$date))
+range(mw$date, na.rm = TRUE)
+unique(mw$pref)
+
+range(mw$date)
+mw |> filter(pref == "北海道")　|> head(3)
+
+lfs <- readRDS("data/lfs_pref.rds") |>
+  mutate(pref_key = str_remove(pref, "[都府県]$"))
+
+setdiff(unique(lfs$pref_key),unique(mw$pref))
+setdiff(unique(mw$pref),unique(lfs$pref_key))
+
+months <- expand_grid(
+  pref = unique(mw$pref),
+  month = seq(as.Date("2002-01-01"), as.Date("2025-12-01"),by = "month")
+)
+
+nrow(months)
+head(months, 3)
+
+mw_month <- months |>
+  left_join(mw, join_by(pref, closest(month >= date)))
+
+sum(is.na(mw_month$amount))
+
+mw_month |>
+  filter(pref == "東京",month >= as.Date("2025-08-01")) |>
+  select(pref, month, fy,amount, date)
+
+mw_cy <- mw_month |>
+  mutate(year = as.integer(format(month, "%Y"))) |>
+  group_by(pref, year) |>
+  summarise(
+    min_wage = mean(amount),
+    n_na = sum(is.na(amount)),
+    .groups = "drop"
+  ) |>
+  filter(n_na == 0) |>
+  select(-n, na)
